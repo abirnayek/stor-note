@@ -441,11 +441,11 @@ const NoteMemoScreen: React.FC<NoteMemoScreenProps> = ({ onNavigate, memoId, onB
                   <th>{t('serial')}</th>
                   <th>{t('dateLabel')}</th>
                   <th>{language === 'bn' ? 'বিবরণ / নাম' : 'Description / Name'}</th>
-                  <th>{language === 'bn' ? 'নোট / বিস্তারিত' : 'Remarks'}</th>
                   <th>{t('typeCol')}</th>
                   <th>{language === 'bn' ? 'টাকা / পরিমাণ' : 'Amount'}</th>
                   <th>{language === 'bn' ? 'শতকরা %' : 'Percent %'}</th>
                   <th>{language === 'bn' ? 'মোট / লাভ' : 'Total / Profit'}</th>
+                  <th>{language === 'bn' ? 'নোট / বিস্তারিত' : 'Remarks'}</th>
                   {memo.status !== 'completed' && <th data-html2canvas-ignore></th>}
                 </tr>
               </thead>
@@ -487,16 +487,6 @@ const NoteMemoScreen: React.FC<NoteMemoScreenProps> = ({ onNavigate, memoId, onB
                           disabled={memo.status === 'completed'}
                         />
                       </td>
-                      <td data-label={language === 'bn' ? 'নোট / বিস্তারিত' : 'Details'}>
-                        <DebouncedInput 
-                          value={entry.description || ''} 
-                          onChange={e => updateEntry(entry.id, 'description', e.target.value)} 
-                          onAddRow={handleAdd}
-                          isLastRow={isLastRow}
-                          placeholder={language === 'bn' ? 'বিবরণ বা মন্তব্য' : 'Description'}
-                          disabled={memo.status === 'completed'}
-                        />
-                      </td>
                       <td data-label={t('typeCol')}>
                         <select
                           value={entry.type}
@@ -518,7 +508,7 @@ const NoteMemoScreen: React.FC<NoteMemoScreenProps> = ({ onNavigate, memoId, onB
                             onAddRow={handleAdd}
                             isLastRow={isLastRow}
                             placeholder="0.00"
-                            style={{ color: typeColor(entry.type), width: '80px' }}
+                            style={{ color: typeColor(entry.type), width: '90px' }}
                             disabled={memo.status === 'completed'}
                           />
                         </div>
@@ -552,6 +542,16 @@ const NoteMemoScreen: React.FC<NoteMemoScreenProps> = ({ onNavigate, memoId, onB
                             disabled={memo.status === 'completed' || (entry.type === 'invest' && !!entry.profitPercent)}
                           />
                         )}
+                      </td>
+                      <td data-label={language === 'bn' ? 'নোট / বিস্তারিত' : 'Details'}>
+                        <DebouncedInput 
+                          value={entry.description || ''} 
+                          onChange={e => updateEntry(entry.id, 'description', e.target.value)} 
+                          onAddRow={handleAdd}
+                          isLastRow={isLastRow}
+                          placeholder={language === 'bn' ? 'বিবরণ বা মন্তব্য' : 'Description'}
+                          disabled={memo.status === 'completed'}
+                        />
                       </td>
                       {memo.status !== 'completed' && (
                         <td data-label="" data-html2canvas-ignore>
