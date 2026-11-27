@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Clock, ShoppingBag, TrendingUp, Package, Users } from 'lucide-react';
+import { ShoppingCart, Clock, ShoppingBag, TrendingUp, Package, Users, FileText } from 'lucide-react';
 import { type Screen } from '../App';
 import { useLanguage } from '../i18n/LanguageContext';
 
@@ -56,6 +56,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
         <div className="dashboard-card" onClick={() => onNavigate('stock')}>
           <Package size={48} className="card-icon" />
           <h3>{t('stockAccount')}</h3>
+        </div>
+
+        <div className="dashboard-card" onClick={() => onNavigate('note-list')}>
+          <FileText size={48} className="card-icon" />
+          <h3>{t('noteAccount') || 'নোট'}</h3>
         </div>
       </div>
     </div>

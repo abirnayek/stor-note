@@ -19,6 +19,8 @@ import TrashScreen from './components/TrashScreen';
 import InvestorListScreen from './components/InvestorListScreen';
 import InvestorMemosListScreen from './components/InvestorMemosListScreen';
 import InvestorMemoScreen from './components/InvestorMemoScreen';
+import NoteMemosListScreen from './components/NoteMemosListScreen';
+import NoteMemoScreen from './components/NoteMemoScreen';
 import StockScreen from './components/StockScreen';
 import ResellerScreen from './components/ResellerScreen';
 import AratdarScreen from './components/AratdarScreen';
@@ -33,7 +35,7 @@ import { APP_VERSION, checkAppVersionAndSync } from './utils/versionCheck';
 import { getAllGlobalSalesMemos } from './utils/dueSyncUtils';
 import { getAllLotsStock } from './utils/stockUtils';
 
-export type Screen = 'dashboard' | 'password' | 'lots' | 'memo' | 'due-category' | 'due-types' | 'due-list' | 'due-purchase-list' | 'paid-due-list' | 'sales-lots' | 'sales-memo-list' | 'sales-memo' | 'due-memo' | 'due-sales-memo' | 'trash' | 'investor-password' | 'investor-list' | 'investor-memos-list' | 'investor-memo' | 'stock' | 'sales-month-memos' | 'reseller-password' | 'reseller' | 'aratdar' | 'sales-password' | 'due-password' | 'stock-password';
+export type Screen = 'dashboard' | 'password' | 'lots' | 'memo' | 'due-category' | 'due-types' | 'due-list' | 'due-purchase-list' | 'paid-due-list' | 'sales-lots' | 'sales-memo-list' | 'sales-memo' | 'due-memo' | 'due-sales-memo' | 'trash' | 'investor-password' | 'investor-list' | 'investor-memos-list' | 'investor-memo' | 'stock' | 'sales-month-memos' | 'reseller-password' | 'reseller' | 'aratdar' | 'sales-password' | 'due-password' | 'stock-password' | 'note-list' | 'note-memo';
 
 export interface NavSnapshot {
   screen: Screen;
@@ -51,6 +53,7 @@ export interface NavSnapshot {
   investorId?: string | null;
   investorMemoId?: string | null;
   targetMemoId?: string | null;
+  noteMemoId?: string | null;
   isModal?: string | null;
 }
 
@@ -132,7 +135,11 @@ const getParentSnapshot = (current: NavSnapshot): NavSnapshot => {
     case 'investor-memo':
       return { screen: 'investor-memos-list', lot: null, salesLot: null, salesMemoId: null, salesMemoReturnScreen: 'sales-lots', dueType: 'regular', dueId: null, isPaidDue: false, investorId: current.investorId || null, investorMemoId: null };
     case 'investor-memos-list':
-      return { screen: 'investor-list', lot: null, salesLot: null, salesMemoId: null, salesMemoReturnScreen: 'sales-lots', dueType: 'regular', dueId: null, isPaidDue: false, investorId: null, investorMemoId: null };
+      return { screen: 'investor-list', lot: null, salesLot: null, salesMemoId: null, salesMemoReturnScreen: 'sales-lots', dueType: 'regular', dueId: null, isPaidDue: false, investorId: null, investorMemoId: null, noteMemoId: null };
+    case 'note-memo':
+      return { screen: 'note-list', lot: null, salesLot: null, salesMemoId: null, salesMemoReturnScreen: 'sales-lots', dueType: 'regular', dueId: null, isPaidDue: false, investorId: null, investorMemoId: null, noteMemoId: null };
+    case 'note-list':
+      return { screen: 'dashboard', lot: null, salesLot: null, salesMemoId: null, salesMemoReturnScreen: 'sales-lots', dueType: 'regular', dueId: null, isPaidDue: false, investorId: null, investorMemoId: null, noteMemoId: null };
     case 'investor-list':
     case 'investor-password':
     case 'reseller-password':
@@ -472,6 +479,7 @@ function App() {
   const [isPaidDue, setIsPaidDue] = useState<boolean>(false);
   const [currentInvestorId, setCurrentInvestorId] = useState<string | null>(null);
   const [currentInvestorMemoId, setCurrentInvestorMemoId] = useState<string | null>(null);
+  const [currentNoteMemoId, setCurrentNoteMemoId] = useState<string | null>(null);
   const [targetMemoId, setTargetMemoId] = useState<string | null>(null);
   const [pendingReminders, setPendingReminders] = useState<PendingReminder[]>([]);
 
@@ -546,6 +554,7 @@ function App() {
     isPaidDue: false,
     investorId: null,
     investorMemoId: null,
+    noteMemoId: null,
     targetMemoId: null
   }]);
 
@@ -564,6 +573,7 @@ function App() {
     setIsPaidDue(snapshot.isPaidDue ?? false);
     setCurrentInvestorId(snapshot.investorId ?? null);
     setCurrentInvestorMemoId(snapshot.investorMemoId ?? null);
+    setCurrentNoteMemoId(snapshot.noteMemoId ?? null);
     setTargetMemoId(snapshot.targetMemoId ?? null);
   };
 
@@ -2133,6 +2143,22 @@ function App() {
               onBack={() => navigateBack('dashboard')} 
               pinKey="dueAccountPin"
               title={t('dueAccount') || 'বকেয়া হিসাব'}
+            />
+          )}
+          {currentScreen === 'note-list' && (
+            <NoteMemosListScreen
+              onNavigate={handleNavigate}
+              onBack={() => navigateBack('dashboard')}
+              onSelectMemo={(memoId) => {
+                navigateTo('note-memo', { noteMemoId: memoId });
+              }}
+            />
+          )}
+          {currentScreen === 'note-memo' && currentNoteMemoId !== null && (
+            <NoteMemoScreen
+              onNavigate={handleNavigate}
+              onBack={() => navigateBack('note-list')}
+              memoId={currentNoteMemoId}
             />
           )}
           {currentScreen === 'stock-password' && (

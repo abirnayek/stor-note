@@ -41,6 +41,7 @@ export const translations = {
     blank: 'ফাঁকা',
     purchaseAccount: 'ক্রয় হিসাব',
     stockAccount: 'স্টক',
+    noteAccount: 'নোট',
 
     // Due Account
     dueTypesTitle: 'বকেয়ার ধরণ',
@@ -202,6 +203,7 @@ export const translations = {
     blank: 'Blank',
     purchaseAccount: 'Purchase Account',
     stockAccount: 'Stock',
+    noteAccount: 'Note',
 
     // Due Account
     dueTypesTitle: 'Due Types',
