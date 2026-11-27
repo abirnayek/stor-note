@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, User, Settings, X, Moon, Sun, Globe, ShoppingCart, Clock, ShoppingBag, Home, Trash2, Send, XCircle, TrendingUp, RefreshCw, Wifi, WifiOff, Package, Users } from 'lucide-react';
+import { Search, User, Settings, X, Moon, Sun, Globe, ShoppingCart, Clock, ShoppingBag, Home, Trash2, Send, XCircle, TrendingUp, RefreshCw, Wifi, WifiOff, Package, Users, FileText } from 'lucide-react';
 import './index.css';
 import Dashboard from './components/Dashboard';
 import PasswordScreen from './components/PasswordScreen';
@@ -705,7 +705,8 @@ function App() {
       dueId: currentDueId,
       isPaidDue,
       investorId: currentInvestorId,
-      investorMemoId: currentInvestorMemoId
+      investorMemoId: currentInvestorMemoId,
+      noteMemoId: currentNoteMemoId
     };
 
     let targetSnapshot: NavSnapshot;
@@ -729,6 +730,7 @@ function App() {
         isPaidDue: fallbackParams?.isPaidDue !== undefined ? fallbackParams.isPaidDue : isPaidDue,
         investorId: fallbackParams?.investorId !== undefined ? fallbackParams.investorId : null,
         investorMemoId: fallbackParams?.investorMemoId !== undefined ? fallbackParams.investorMemoId : null,
+        noteMemoId: fallbackParams?.noteMemoId !== undefined ? fallbackParams.noteMemoId : null,
       };
     } else {
       targetSnapshot = getParentSnapshot(currentTop);
@@ -808,6 +810,7 @@ function App() {
       isPaidDue: params?.isPaidDue !== undefined ? params.isPaidDue : isPaidDue,
       investorId: params?.investorId !== undefined ? params.investorId : (nextScreen.startsWith('investor-') ? currentInvestorId : null),
       investorMemoId: params?.investorMemoId !== undefined ? params.investorMemoId : (nextScreen === 'investor-memo' ? currentInvestorMemoId : null),
+      noteMemoId: params?.noteMemoId !== undefined ? params.noteMemoId : (nextScreen === 'note-memo' ? currentNoteMemoId : null),
       targetMemoId: params?.targetMemoId !== undefined ? params.targetMemoId : null,
     };
 
@@ -842,7 +845,8 @@ function App() {
       dueId: null,
       isPaidDue: false,
       investorId: null,
-      investorMemoId: null
+      investorMemoId: null,
+      noteMemoId: null
     };
 
     if (!window.history.state || !window.history.state.screen) {
@@ -1794,6 +1798,13 @@ function App() {
                 <Package size={24} />
               </button>
               <button 
+                className={`sidebar-nav-item ${currentScreen.startsWith('note-') ? 'active' : ''}`}
+                onClick={() => handleNavigate('note-list')}
+                title={t('noteAccount') || 'নোট'}
+              >
+                <FileText size={24} />
+              </button>
+              <button 
                 className={`sidebar-nav-item ${currentScreen.startsWith('investor-') ? 'active' : ''}`}
                 onClick={() => handleNavigate('investor-password')}
                 title={t('investorAccount')}
@@ -2154,11 +2165,11 @@ function App() {
               }}
             />
           )}
-          {currentScreen === 'note-memo' && currentNoteMemoId !== null && (
+          {currentScreen === 'note-memo' && (
             <NoteMemoScreen
               onNavigate={handleNavigate}
               onBack={() => navigateBack('note-list')}
-              memoId={currentNoteMemoId}
+              memoId={currentNoteMemoId || window.history.state?.noteMemoId || ''}
             />
           )}
           {currentScreen === 'stock-password' && (
