@@ -31,6 +31,8 @@ interface MonthlyMemo {
   cashProfit: number;
   dueProfit: number;
   totalLoss: number;
+  netProfitOrLoss: number;
+  extraExpenses: number;
   timestamp: number;
   customerType?: 'regular' | 'permanent' | 'reseller' | '';
   folderId?: string;
@@ -78,10 +80,12 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
       const effectiveLot = globalItem.lotNumber;
       const lotPurchaseItems = effectiveLot ? getLotPurchaseItems(effectiveLot) : getAllPurchaseItems();
 
-      // Compute identical unified financials
+      // Compute identical unified financials (use grossProfit & grossLoss so profits and losses across items don't hide each other)
       const financials = calculateMemoFinancials(rawData, lotPurchaseItems);
-      const memoProfit = financials.netProfit;
-      const memoLoss = financials.netLoss;
+      const memoProfit = financials.grossProfit;
+      const memoLoss = financials.grossLoss;
+      const commDelta = financials.commOp === 'subtract' ? -financials.commissionAmount : financials.commissionAmount;
+      const memoExtraExpenses = Math.round((financials.totalDeductions - commDelta) * 100) / 100;
 
       let cashProfit = 0;
       let dueProfit = 0;
@@ -115,6 +119,8 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
         cashProfit,
         dueProfit,
         totalLoss: Math.round(memoLoss * 100) / 100,
+        netProfitOrLoss: financials.netProfitOrLoss,
+        extraExpenses: memoExtraExpenses,
         timestamp: globalItem.timestamp,
         customerType: globalItem.customerType,
         folderId: globalItem.folderId,
@@ -153,6 +159,8 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
     let dueProfit = 0;
     let totalLoss = 0;
     let lossMemosCount = 0;
+    let totalExtraExpenses = 0;
+    let netProfitSum = 0;
 
     memos.forEach(m => {
       totalAmount += m.totalBill;
@@ -162,6 +170,8 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
       cashProfit += m.cashProfit;
       dueProfit += m.dueProfit;
       totalLoss += m.totalLoss;
+      totalExtraExpenses += m.extraExpenses || 0;
+      netProfitSum += m.netProfitOrLoss;
       if (m.totalLoss > 0) {
         lossMemosCount++;
       }
@@ -172,7 +182,7 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
       }
     });
 
-    const netProfit = Math.round((totalProfit - totalLoss) * 100) / 100;
+    const netProfit = Math.round(netProfitSum * 100) / 100;
 
     return {
       totalMemos,
@@ -181,11 +191,12 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
       paidAmountTotal,
       dueMemosCount,
       dueAmountTotal,
-      totalProfit,
-      cashProfit,
-      dueProfit,
-      totalLoss,
+      totalProfit: Math.round(totalProfit * 100) / 100,
+      cashProfit: Math.round(cashProfit * 100) / 100,
+      dueProfit: Math.round(dueProfit * 100) / 100,
+      totalLoss: Math.round(totalLoss * 100) / 100,
       lossMemosCount,
+      totalExtraExpenses: Math.round(totalExtraExpenses * 100) / 100,
       netProfit
     };
   }, [memos]);
@@ -388,7 +399,12 @@ const MonthlySalesScreen: React.FC<MonthlySalesScreenProps> = ({
                   ৳ {stats.dueProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
-              <div style={{ borderLeft: '1px solid rgba(255,255,255,0.12)', paddingLeft: '4px' }} title={language === 'bn' ? `নিট লাভ (লাভ - লস): ৳ ${stats.netProfit}` : `Net Profit (Profit - Loss): ৳ ${stats.netProfit}`}>
+              <div
+                style={{ borderLeft: '1px solid rgba(255,255,255,0.12)', paddingLeft: '4px' }}
+                title={language === 'bn'
+                  ? `নিট লাভ = মোট লাভ (৳${stats.totalProfit.toFixed(2)}) - মোট লস (৳${stats.totalLoss.toFixed(2)})${stats.totalExtraExpenses > 0 ? ` - খরচ/কমিশন (৳${stats.totalExtraExpenses.toFixed(2)})` : stats.totalExtraExpenses < 0 ? ` + কমিশন (৳${Math.abs(stats.totalExtraExpenses).toFixed(2)})` : ''}`
+                  : `Net Profit = Total Profit (৳${stats.totalProfit.toFixed(2)}) - Total Loss (৳${stats.totalLoss.toFixed(2)})${stats.totalExtraExpenses !== 0 ? ` - Expenses/Comm (৳${stats.totalExtraExpenses.toFixed(2)})` : ''}`}
+              >
                 <div className="profit-sub-label" style={{ color: '#93c5fd' }}>
                   {language === 'bn' ? 'নিট লাভ' : 'Net Profit'}
                 </div>
