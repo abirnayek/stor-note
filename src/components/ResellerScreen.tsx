@@ -3,10 +3,12 @@ import { type Screen } from '../App';
 import { 
   ChevronLeft, Plus, Search, Trash2, Users, CheckCircle2, 
   AlertCircle, Calendar, FileText, Folder, FolderPlus, FolderOpen, 
-  Edit3, ArrowRight, X 
+  Edit3, ArrowRight, X, History 
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getAllGlobalSalesMemos, getResellerMemos, deleteSalesMemoCompletely, moveSalesMemoToFolder, type SalesMemoGlobalItem } from '../utils/dueSyncUtils';
+import { distributeFolderPayment, revertFolderPayment, type FolderPayment } from '../utils/folderPaymentUtils';
+import { FolderPaymentModal } from './FolderPaymentModal';
 import { moveToTrash } from '../utils/trashUtils';
 import { MemoLockIcon, ProtectedMemoWrapper } from './MemoLock';
 
@@ -24,6 +26,7 @@ export interface MemoFolder {
   createdAt: string;
   createdAtTime?: string;
   note?: string;
+  payments?: FolderPayment[];
 }
 
 const RESELLER_FOLDERS_KEY = 'reseller_folders';
@@ -49,6 +52,8 @@ const ResellerScreen: React.FC<ResellerScreenProps> = ({ onNavigate, onSelectMem
   const [draggedMemoId, setDraggedMemoId] = useState<string | null>(null);
   const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
   const [dropSuccessMsg, setDropSuccessMsg] = useState<string | null>(null);
+  const [showFolderPayModal, setShowFolderPayModal] = useState(false);
+  const [folderPayModalTab, setFolderPayModalTab] = useState<'pay' | 'history'>('pay');
 
   const { language } = useLanguage();
   const devicePermission = localStorage.getItem('device_permission');
@@ -329,6 +334,40 @@ const ResellerScreen: React.FC<ResellerScreenProps> = ({ onNavigate, onSelectMem
   const totalPaid = currentScopeMemos.reduce((sum, m) => sum + (m.paidAmount || 0), 0);
   const totalDue = currentScopeMemos.reduce((sum, m) => sum + (m.dueAmount || 0), 0);
 
+  const currentFolderPayments = currentFolder?.payments || [];
+  const totalFolderRecordedPaid = currentFolderPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+  const handleSaveFolderPayment = (amount: number, formattedDate: string, time: string, note: string) => {
+    if (!currentFolder) return;
+    const newPayment = distributeFolderPayment(currentScopeMemos, amount, formattedDate, time, note);
+    const updatedFolders = folders.map(f =>
+      f.id === currentFolder.id
+        ? { ...f, payments: [...(f.payments || []), newPayment] }
+        : f
+    );
+    saveFoldersToStorage(updatedFolders);
+    loadMemos();
+    setShowFolderPayModal(false);
+    setDropSuccessMsg(
+      language === 'bn'
+        ? `৳${amount.toFixed(2)} সফলভাবে মেমোগুলোতে বণ্টন করা হয়েছে!`
+        : `৳${amount.toFixed(2)} distributed across memos!`
+    );
+    setTimeout(() => setDropSuccessMsg(null), 3500);
+  };
+
+  const handleDeleteFolderPayment = (payment: FolderPayment) => {
+    if (!currentFolder) return;
+    revertFolderPayment(payment);
+    const updatedFolders = folders.map(f =>
+      f.id === currentFolder.id
+        ? { ...f, payments: (f.payments || []).filter(p => p.id !== payment.id) }
+        : f
+    );
+    saveFoldersToStorage(updatedFolders);
+    loadMemos();
+  };
+
   return (
     <div className="lots-screen" style={{ paddingBottom: '3rem' }}>
       {/* Header */}
@@ -558,6 +597,74 @@ const ResellerScreen: React.FC<ResellerScreenProps> = ({ onNavigate, onSelectMem
             ৳ {formatNumber(totalDue)}
           </span>
         </div>
+
+        {selectedFolderId && currentFolder && (
+          <div style={{
+            background: 'rgba(16, 185, 129, 0.12)',
+            border: '1px solid rgba(52, 211, 153, 0.4)',
+            borderRadius: '12px',
+            padding: '0.85rem 1.1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '6px'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '0.78rem', color: '#6ee7b7', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+                {language === 'bn' ? 'ফোল্ডার জমা / কিস্তি' : 'Folder Deposits'}
+              </span>
+              <span style={{ fontSize: '0.72rem', color: '#a7f3d0' }}>
+                {currentFolderPayments.length} {language === 'bn' ? 'বার' : 'entries'}
+              </span>
+            </div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#34d399' }}>
+              ৳ {formatNumber(totalFolderRecordedPaid)}
+            </div>
+            <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
+              <button
+                type="button"
+                onClick={() => { setFolderPayModalTab('pay'); setShowFolderPayModal(true); }}
+                style={{
+                  flex: 1,
+                  padding: '5px 8px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: '#10b981',
+                  color: '#fff',
+                  fontSize: '0.76rem',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '4px'
+                }}
+              >
+                <Plus size={13} /> {language === 'bn' ? 'জমা দিন' : 'Add Pay'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFolderPayModalTab('history'); setShowFolderPayModal(true); }}
+                style={{
+                  padding: '5px 9px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(96, 165, 250, 0.45)',
+                  background: 'rgba(59, 130, 246, 0.2)',
+                  color: '#93c5fd',
+                  fontSize: '0.76rem',
+                  fontWeight: 'bold',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '4px'
+                }}
+              >
+                <History size={13} /> {language === 'bn' ? 'ইতিহাস' : 'History'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Tabs / Breadcrumb Navigation */}
@@ -1654,6 +1761,21 @@ const ResellerScreen: React.FC<ResellerScreenProps> = ({ onNavigate, onSelectMem
           <CheckCircle2 size={20} style={{ color: '#a5d6a7' }} />
           <span>{dropSuccessMsg}</span>
         </div>
+      )}
+      {currentFolder && (
+        <FolderPaymentModal
+          isOpen={showFolderPayModal}
+          initialTab={folderPayModalTab}
+          folderName={currentFolder.name}
+          folderMemos={currentScopeMemos}
+          totalDue={totalDue}
+          totalPaid={totalPaid}
+          payments={currentFolderPayments}
+          language={language}
+          onClose={() => setShowFolderPayModal(false)}
+          onSavePayment={handleSaveFolderPayment}
+          onDeletePayment={handleDeleteFolderPayment}
+        />
       )}
     </div>
   );
