@@ -382,8 +382,23 @@ export const FolderPaymentModal: React.FC<FolderPaymentModalProps> = ({
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                     <div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#34d399' }}>
-                        ৳ {p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '1.1rem', fontWeight: 'bold', color: '#34d399' }}>
+                          ৳ {p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                        <span style={{
+                          fontSize: '0.68rem',
+                          padding: '1px 7px',
+                          borderRadius: '10px',
+                          fontWeight: 'bold',
+                          background: p.isFromMemo ? 'rgba(96, 165, 250, 0.18)' : 'rgba(16, 185, 129, 0.2)',
+                          color: p.isFromMemo ? '#93c5fd' : '#6ee7b7',
+                          border: p.isFromMemo ? '1px solid rgba(96, 165, 250, 0.35)' : '1px solid rgba(16, 185, 129, 0.35)'
+                        }}>
+                          {p.isFromMemo
+                            ? (language === 'bn' ? 'মেমো জমা' : 'Memo Pay')
+                            : (language === 'bn' ? 'ফোল্ডার জমা' : 'Folder Pay')}
+                        </span>
                       </div>
                       <div style={{ fontSize: '0.78rem', color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                         <Calendar size={12} opacity={0.7} />

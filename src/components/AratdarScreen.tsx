@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getAllGlobalSalesMemos, getAratdarMemos, deleteSalesMemoCompletely, moveSalesMemoToFolder, type SalesMemoGlobalItem } from '../utils/dueSyncUtils';
-import { distributeFolderPayment, revertFolderPayment, type FolderPayment } from '../utils/folderPaymentUtils';
+import { distributeFolderPayment, revertFolderPayment, getCombinedFolderPayments, type FolderPayment } from '../utils/folderPaymentUtils';
 import { FolderPaymentModal } from './FolderPaymentModal';
 import { moveToTrash } from '../utils/trashUtils';
 import { MemoLockIcon, ProtectedMemoWrapper } from './MemoLock';
@@ -333,7 +333,10 @@ const AratdarScreen: React.FC<AratdarScreenProps> = ({ onNavigate, onSelectMemo,
   const totalDue = currentScopeMemos.reduce((sum, m) => sum + (m.dueAmount || 0), 0);
 
   const currentFolderPayments = currentFolder?.payments || [];
-  const totalFolderRecordedPaid = currentFolderPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  const combinedFolderPayments = selectedFolderId && currentFolder
+    ? getCombinedFolderPayments(currentScopeMemos, currentFolderPayments)
+    : [];
+  const totalFolderRecordedPaid = combinedFolderPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
   const handleSaveFolderPayment = (amount: number, formattedDate: string, time: string, note: string) => {
     if (!currentFolder) return;
@@ -610,7 +613,7 @@ const AratdarScreen: React.FC<AratdarScreenProps> = ({ onNavigate, onSelectMemo,
                 {language === 'bn' ? 'ফোল্ডার জমা / কিস্তি' : 'Folder Deposits'}
               </span>
               <span style={{ fontSize: '0.72rem', color: '#a7f3d0' }}>
-                {currentFolderPayments.length} {language === 'bn' ? 'বার' : 'entries'}
+                {combinedFolderPayments.length} {language === 'bn' ? 'বার' : 'entries'}
               </span>
             </div>
             <div style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#34d399' }}>
@@ -1773,7 +1776,7 @@ const AratdarScreen: React.FC<AratdarScreenProps> = ({ onNavigate, onSelectMemo,
           folderMemos={currentScopeMemos}
           totalDue={totalDue}
           totalPaid={totalPaid}
-          payments={currentFolderPayments}
+          payments={combinedFolderPayments}
           language={language}
           onClose={() => setShowFolderPayModal(false)}
           onSavePayment={handleSaveFolderPayment}

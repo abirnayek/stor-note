@@ -1,4 +1,5 @@
 import { type SalesMemoGlobalItem } from './dueSyncUtils';
+import { parseMemoMonthYear } from './dateUtils';
 
 export interface FolderPaymentAllocation {
   memoId: string;
@@ -14,6 +15,9 @@ export interface FolderPayment {
   note: string;
   timestamp: number;
   allocations: FolderPaymentAllocation[];
+  isFromMemo?: boolean;
+  rawMemoId?: string;
+  rawPaymentId?: string;
 }
 
 const cleanMemoId = (memoId: string): string =>
@@ -187,9 +191,37 @@ export const distributeFolderPayment = (
 };
 
 /**
- * Reverts a previously distributed folder payment from all affected memos.
+ * Reverts a previously distributed folder payment (or direct memo payment) from all affected memos.
  */
 export const revertFolderPayment = (folderPayment: FolderPayment) => {
+  if (folderPayment.isFromMemo && folderPayment.rawMemoId) {
+    updateMemoStorageKeys(folderPayment.rawMemoId, (target, root) => {
+      if (folderPayment.rawPaymentId && Array.isArray(target.payments)) {
+        const filtered = target.payments.filter((p: any) => p.id !== folderPayment.rawPaymentId);
+        const newTotalPaid = Math.round(
+          filtered.reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0) * 100
+        ) / 100;
+        target.payments = filtered;
+        target.paidAmount = newTotalPaid;
+        root.paidAmount = newTotalPaid;
+        if (target.deposit !== undefined || root.deposit !== undefined) {
+          target.deposit = newTotalPaid;
+          root.deposit = newTotalPaid;
+        }
+      } else {
+        target.payments = [];
+        target.paidAmount = 0;
+        root.paidAmount = 0;
+        if (target.deposit !== undefined || root.deposit !== undefined) {
+          target.deposit = 0;
+          root.deposit = 0;
+        }
+      }
+    });
+    window.dispatchEvent(new Event('storage'));
+    return;
+  }
+
   folderPayment.allocations.forEach(alloc => {
     const cleanId = cleanMemoId(alloc.memoId);
     const targetPayId = `fpay_${folderPayment.id}_${cleanId}`;
@@ -215,4 +247,98 @@ export const revertFolderPayment = (folderPayment: FolderPayment) => {
   });
 
   window.dispatchEvent(new Event('storage'));
+};
+
+const parsePaymentTimestamp = (dateStr: string | undefined, fallbackTs: number): number => {
+  if (!dateStr) return fallbackTs;
+  const parsed = parseMemoMonthYear(dateStr, fallbackTs);
+  if (parsed.year && parsed.month) {
+    return new Date(parsed.year, parsed.month - 1, parsed.day || 1).getTime();
+  }
+  return fallbackTs;
+};
+
+/**
+ * Combines folder-level payments with existing direct payments inside the folder's memos
+ * (without double-counting payments that were distributed from the folder level).
+ */
+export const getCombinedFolderPayments = (
+  folderMemos: SalesMemoGlobalItem[],
+  folderPayments: FolderPayment[] = []
+): FolderPayment[] => {
+  const knownIds = new Set(folderPayments.map(p => p.id));
+  const memoDirectPayments: FolderPayment[] = [];
+
+  folderMemos.forEach(memo => {
+    const cleanId = cleanMemoId(memo.id);
+    let raw: any = null;
+    try {
+      const key =
+        (memo.sourceKey && localStorage.getItem(memo.sourceKey) ? memo.sourceKey : null) ||
+        (localStorage.getItem(`sales_memo_${cleanId}`) ? `sales_memo_${cleanId}` : null) ||
+        (localStorage.getItem(`due_memo_${cleanId}`) ? `due_memo_${cleanId}` : null);
+      if (key) {
+        raw = JSON.parse(localStorage.getItem(key) || '{}');
+      }
+    } catch (e) {}
+
+    const target = raw?.memoState || raw || {};
+    const paymentsArr: any[] = Array.isArray(target.payments) ? target.payments : [];
+
+    if (paymentsArr.length > 0) {
+      paymentsArr.forEach((p: any, idx: number) => {
+        const amt = Number(p.amount) || 0;
+        if (amt <= 0) return;
+
+        // Skip if this payment already belongs to a recorded folderPayment
+        const pId = String(p.id || '');
+        const belongsToFolder =
+          (p.folderPaymentId && knownIds.has(p.folderPaymentId)) ||
+          Array.from(knownIds).some(fid => pId.startsWith(`fpay_${fid}_`));
+        if (belongsToFolder) return;
+
+        const pDate = p.date || memo.dateStr || '';
+        const ts = parsePaymentTimestamp(pDate, memo.timestamp);
+        memoDirectPayments.push({
+          id: `mpay_${cleanId}_${pId || idx}`,
+          amount: Math.round(amt * 100) / 100,
+          date: pDate,
+          time: p.time || memo.timeStr || '',
+          note: p.note || '',
+          timestamp: ts,
+          allocations: [
+            {
+              memoId: memo.id,
+              memoName: memo.name || `#${memo.id}`,
+              amount: Math.round(amt * 100) / 100
+            }
+          ],
+          isFromMemo: true,
+          rawMemoId: memo.id,
+          rawPaymentId: p.id
+        });
+      });
+    } else if ((memo.paidAmount || 0) > 0) {
+      const amt = Math.round(memo.paidAmount * 100) / 100;
+      memoDirectPayments.push({
+        id: `mpay_legacy_${cleanId}`,
+        amount: amt,
+        date: memo.dateStr || '',
+        time: memo.timeStr || '',
+        note: 'পূর্বের জমা',
+        timestamp: memo.timestamp || 0,
+        allocations: [
+          {
+            memoId: memo.id,
+            memoName: memo.name || `#${memo.id}`,
+            amount: amt
+          }
+        ],
+        isFromMemo: true,
+        rawMemoId: memo.id
+      });
+    }
+  });
+
+  return [...folderPayments, ...memoDirectPayments].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 };
