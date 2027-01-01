@@ -1311,8 +1311,12 @@ const MemoScreen: React.FC<MemoScreenProps> = ({ onNavigate, lotNumber, onBack, 
                   <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: '#ffb74d' }}>{(lotStock?.totalSoldKg || 0).toFixed(1)} kg</div>
                 </div>
                 <div style={{ background: 'linear-gradient(135deg, rgba(114, 190, 68, 0.2) 0%, rgba(10, 45, 25, 0.4) 100%)', padding: '6px 16px', borderRadius: '10px', border: '1px solid rgba(114, 190, 68, 0.5)', textAlign: 'center', minWidth: '110px', boxShadow: '0 2px 10px rgba(114, 190, 68, 0.15)' }}>
-                  <div style={{ fontSize: '0.7rem', color: '#72be44', textTransform: 'uppercase', fontWeight: 600 }}>অবশিষ্ট স্টক</div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 'bold', color: '#72be44' }}>{(lotStock?.totalRemainingKg || 0).toFixed(1)} kg</div>
+                  <div style={{ fontSize: '0.7rem', color: '#72be44', textTransform: 'uppercase', fontWeight: 600 }}>বর্তমান স্টক (কেজি)</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 'bold', color: '#72be44' }}>{(lotStock?.totalRemainingKg || 0).toFixed(2)} kg</div>
+                </div>
+                <div style={{ background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(12, 36, 54, 0.45) 100%)', padding: '6px 16px', borderRadius: '10px', border: '1px solid rgba(56, 189, 248, 0.5)', textAlign: 'center', minWidth: '130px', boxShadow: '0 2px 10px rgba(56, 189, 248, 0.15)' }}>
+                  <div style={{ fontSize: '0.7rem', color: '#7dd3fc', textTransform: 'uppercase', fontWeight: 600 }}>স্টক মূল্য (খরচসহ)</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 'bold', color: '#38bdf8' }}>৳ {Math.round(lotStock?.totalRemainingValue || 0).toLocaleString('en-IN')}</div>
                 </div>
               </div>
             </div>

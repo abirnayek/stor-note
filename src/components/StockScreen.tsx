@@ -226,6 +226,7 @@ const StockScreen: React.FC<StockScreenProps> = ({ onNavigate, onSelectPurchaseL
   const totalSold = lotsStock.reduce((sum, lot) => sum + lot.totalSoldKg, 0);
   const totalRemaining = Math.round((totalPurchased - totalSold) * 100) / 100;
   const totalOversold = Math.round(lotsStock.reduce((sum, lot) => sum + (lot.totalOversoldKg || 0), 0) * 100) / 100;
+  const totalStockValue = Math.round(lotsStock.reduce((sum, lot) => sum + (lot.totalRemainingValue || 0), 0) * 100) / 100;
 
   // Collect all oversold fish items across all lots
   const allOversoldItems: OversoldItemDetail[] = [];
@@ -574,6 +575,10 @@ const StockScreen: React.FC<StockScreenProps> = ({ onNavigate, onSelectPurchaseL
               <div style={{ fontSize: '0.68rem', color: '#72be44', textTransform: 'uppercase', letterSpacing: '0.5px' }}>বর্তমান মোট স্টক</div>
               <div style={{ fontSize: '1.12rem', fontWeight: 'bold', color: '#72be44' }}>{totalRemaining.toFixed(2)} <span style={{ fontSize: '0.72rem', fontWeight: 'normal' }}>কেজি</span></div>
             </div>
+            <div style={{ background: 'rgba(56, 189, 248, 0.14)', padding: '5px 12px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.4)', textAlign: 'center', minWidth: '125px' }}>
+              <div style={{ fontSize: '0.68rem', color: '#7dd3fc', textTransform: 'uppercase', letterSpacing: '0.5px' }}>স্টক মূল্য (খরচসহ)</div>
+              <div style={{ fontSize: '1.12rem', fontWeight: 'bold', color: '#38bdf8' }}>৳ {Math.round(totalStockValue).toLocaleString('en-IN')}</div>
+            </div>
             {totalOversold > 0 && (
               <button
                 type="button"
@@ -668,6 +673,22 @@ const StockScreen: React.FC<StockScreenProps> = ({ onNavigate, onSelectPurchaseL
                   <span style={{ background: 'rgba(114, 190, 68, 0.25)', color: '#72be44', fontWeight: 'bold', fontSize: '0.7rem', padding: '3px 8px', borderRadius: '6px', whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {language === 'bn' ? 'মোট স্টক' : 'Total Stock'}
                   </span>
+                </div>
+
+                {/* Two highlighted summary cards: current stock kg & stock value with cost */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem', marginBottom: '0.6rem' }}>
+                  <div style={{ background: 'rgba(114, 190, 68, 0.16)', border: '1px solid rgba(114, 190, 68, 0.45)', borderRadius: '8px', padding: '0.5rem 0.65rem', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.66rem', color: '#a3e635' }}>বর্তমান স্টক (কেজি)</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 'bold', color: '#72be44', marginTop: '2px' }}>
+                      {totalRemaining.toFixed(2)} <span style={{ fontSize: '0.68rem', fontWeight: 'normal' }}>কেজি</span>
+                    </div>
+                  </div>
+                  <div style={{ background: 'rgba(56, 189, 248, 0.14)', border: '1px solid rgba(56, 189, 248, 0.42)', borderRadius: '8px', padding: '0.5rem 0.65rem', textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.66rem', color: '#7dd3fc' }}>স্টক মূল্য (ক্রয়+খরচ)</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 'bold', color: '#38bdf8', marginTop: '2px' }}>
+                      ৳ {Math.round(totalStockValue).toLocaleString('en-IN')}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Stock metrics summary grid */}
@@ -842,6 +863,22 @@ const StockScreen: React.FC<StockScreenProps> = ({ onNavigate, onSelectPurchaseL
                     )}
 
                     {/* Stock Metrics Mini-Grid */}
+                    {/* Two highlighted summary cards: current stock kg & stock value with cost */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.4rem', marginBottom: '0.55rem' }}>
+                      <div style={{ background: 'rgba(114, 190, 68, 0.14)', border: '1px solid rgba(114, 190, 68, 0.38)', borderRadius: '8px', padding: '0.42rem 0.55rem', textAlign: 'center' }}>
+                        <div style={{ fontSize: '0.64rem', color: '#a3e635' }}>বর্তমান স্টক</div>
+                        <div style={{ fontSize: '0.94rem', fontWeight: 'bold', color: badgeColor, marginTop: '1px' }}>
+                          {lot.totalRemainingKg.toFixed(2)} <span style={{ fontSize: '0.65rem', fontWeight: 'normal' }}>কেজি</span>
+                        </div>
+                      </div>
+                      <div style={{ background: 'rgba(56, 189, 248, 0.12)', border: '1px solid rgba(56, 189, 248, 0.38)', borderRadius: '8px', padding: '0.42rem 0.55rem', textAlign: 'center' }}>
+                        <div style={{ fontSize: '0.64rem', color: '#7dd3fc' }}>স্টক মূল্য (খরচসহ)</div>
+                        <div style={{ fontSize: '0.94rem', fontWeight: 'bold', color: '#38bdf8', marginTop: '1px' }}>
+                          ৳ {Math.round(lot.totalRemainingValue || 0).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.35rem', background: 'rgba(0,0,0,0.2)', padding: '0.55rem 0.65rem', borderRadius: '8px', marginBottom: '0.65rem' }}>
                       <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: '0.68rem', color: '#aaa' }}>ক্রয়</div>

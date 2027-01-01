@@ -9,6 +9,8 @@ export interface FishStockItem {
   soldKg: number;
   remainingKg: number;
   buyRate: number;
+  effectiveCostRate?: number;
+  remainingStockValue?: number;
   unit: string;
   status: 'in_stock' | 'low_stock' | 'out_of_stock';
   oversoldKg?: number;
@@ -22,6 +24,8 @@ export interface LotStockSummary {
   totalSoldKg: number;
   totalRemainingKg: number;
   totalOversoldKg?: number;
+  costPercent?: number;
+  totalRemainingValue?: number;
   items: FishStockItem[];
 }
 
@@ -464,6 +468,7 @@ export const getAllLotsStock = (): LotStockSummary[] => {
     purchasedKg: number;
     soldKg: number;
     buyRate: number;
+    effectiveCostRate: number;
     unit: string;
   }
 
@@ -472,6 +477,7 @@ export const getAllLotsStock = (): LotStockSummary[] => {
     supplierName: string;
     date: string;
     timestamp: number;
+    costPercent: number;
     items: LotInternalItem[];
   }
 
@@ -484,6 +490,12 @@ export const getAllLotsStock = (): LotStockSummary[] => {
     const timestamp = getMemoExactTimestamp(purchaseData);
     const purchaseEntries: any[] = Array.isArray(purchaseData?.entries) ? purchaseData.entries : [];
 
+    const totalPriceMain = Number(purchaseData?.totalPriceMain) || 0;
+    const totalCostMain = Number(purchaseData?.totalCostMain) || 0;
+    const entriesTotalBuyPrice = purchaseEntries.reduce((sum, e) => sum + (Number(e.totalPrice) || 0), 0);
+    const effectiveBaseTotal = totalPriceMain > 0 ? totalPriceMain : entriesTotalBuyPrice;
+    const costPercent = (effectiveBaseTotal > 0 && totalCostMain > 0) ? (totalCostMain / effectiveBaseTotal) * 100 : 0;
+
     const items: LotInternalItem[] = purchaseEntries.map((entry, index) => {
       const serialNo = index + 1;
       const name = (entry.name || '').trim();
@@ -493,7 +505,9 @@ export const getAllLotsStock = (): LotStockSummary[] => {
       }
       purchasedKg = Math.round(purchasedKg * 100) / 100;
       const buyPrice = Number(entry.totalPrice) || 0;
-      const buyRate = purchasedKg > 0 ? Math.round((buyPrice / purchasedKg) * 100) / 100 : 0;
+      const baseBuyRate = purchasedKg > 0 ? buyPrice / purchasedKg : 0;
+      const buyRate = Math.round(baseBuyRate * 100) / 100;
+      const effectiveCostRate = Math.round((baseBuyRate + (baseBuyRate * costPercent / 100)) * 100) / 100;
 
       return {
         id: entry.id || String(serialNo),
@@ -502,6 +516,7 @@ export const getAllLotsStock = (): LotStockSummary[] => {
         purchasedKg,
         soldKg: 0,
         buyRate,
+        effectiveCostRate,
         unit: entry.weightUnit || 'kg'
       };
     });
@@ -511,6 +526,7 @@ export const getAllLotsStock = (): LotStockSummary[] => {
       supplierName,
       date,
       timestamp,
+      costPercent: Math.round(costPercent * 100) / 100,
       items
     });
   });
@@ -615,17 +631,20 @@ export const getAllLotsStock = (): LotStockSummary[] => {
     let totalRemainingKg = 0;
 
     let totalLotOversoldKg = 0;
+    let totalRemainingValue = 0;
 
     const items: FishStockItem[] = lotObj.items.map(item => {
       const purchasedKg = Math.round(item.purchasedKg * 100) / 100;
       const soldKg = Math.round(item.soldKg * 100) / 100;
       const remainingKg = Math.max(0, Math.round((purchasedKg - soldKg) * 100) / 100);
       const oversoldKg = soldKg > purchasedKg ? Math.round((soldKg - purchasedKg) * 100) / 100 : 0;
+      const remainingStockValue = Math.round(remainingKg * item.effectiveCostRate * 100) / 100;
 
       totalPurchasedKg += purchasedKg;
       totalSoldKg += soldKg;
       totalRemainingKg += remainingKg;
       totalLotOversoldKg += oversoldKg;
+      totalRemainingValue += remainingStockValue;
 
       let status: 'in_stock' | 'low_stock' | 'out_of_stock' = 'in_stock';
       if (remainingKg <= 0.001) {
@@ -642,6 +661,8 @@ export const getAllLotsStock = (): LotStockSummary[] => {
         soldKg,
         remainingKg,
         buyRate: item.buyRate,
+        effectiveCostRate: item.effectiveCostRate,
+        remainingStockValue,
         unit: item.unit,
         status,
         oversoldKg
@@ -656,6 +677,8 @@ export const getAllLotsStock = (): LotStockSummary[] => {
       totalSoldKg: Math.round(totalSoldKg * 100) / 100,
       totalRemainingKg: Math.round((totalPurchasedKg - totalSoldKg) * 100) / 100,
       totalOversoldKg: Math.round(totalLotOversoldKg * 100) / 100,
+      costPercent: lotObj.costPercent,
+      totalRemainingValue: Math.round(totalRemainingValue * 100) / 100,
       items
     });
   });
@@ -676,6 +699,8 @@ export const getLotStock = (lotNumber: number): LotStockSummary => {
       totalPurchasedKg: 0,
       totalSoldKg: 0,
       totalRemainingKg: 0,
+      costPercent: 0,
+      totalRemainingValue: 0,
       items: []
     };
   }
@@ -691,6 +716,8 @@ export const getLotStock = (lotNumber: number): LotStockSummary => {
     totalPurchasedKg: 0,
     totalSoldKg: 0,
     totalRemainingKg: 0,
+    costPercent: 0,
+    totalRemainingValue: 0,
     items: []
   };
 };
