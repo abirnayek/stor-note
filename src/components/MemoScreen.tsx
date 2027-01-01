@@ -2,12 +2,14 @@ import { MemoSignatureBox } from './MemoSignatureBox';
 import { MathInput, DebouncedInput, parseMathOrNumber, focusNewTableRow } from './MathInput';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { type Screen } from '../App';
-import { Share2, Download, Plus, Trash2, Phone, Undo, Redo, MessageCircle, Mail, ChevronLeft, Lock, X, Package, CheckCircle2, AlertTriangle, XCircle, Calendar, FileText } from 'lucide-react';
+import { Share2, Plus, Trash2, Phone, Undo, Redo, MessageCircle, Mail, ChevronLeft, Lock, X, Package, CheckCircle2, AlertTriangle, XCircle, Calendar, FileText } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useHistory } from '../hooks/useHistory';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import CallMenu from './CallMenu';
+import { DownloadMenu } from './DownloadMenu';
+import { downloadCanvasAsJpeg } from '../utils/exportUtils';
 import { getLotStock, getFishSalesBreakdown, type LotStockSummary, type FishSalesSummary } from '../utils/stockUtils';
 import { bnToEnDigits, parseMemoMonthYear } from '../utils/dateUtils';
 import { isMemoEmpty } from '../utils/lotRecovery';
@@ -553,6 +555,17 @@ const MemoScreen: React.FC<MemoScreenProps> = ({ onNavigate, lotNumber, onBack, 
     }
   };
 
+  const handleDownloadJpeg = async () => {
+    try {
+      const canvas = await getCustomerMemoCanvas();
+      if (!canvas) return;
+      const fileName = `Purchase_Memo_Lot_${lotNumber || 'Memo'}.jpg`;
+      await downloadCanvasAsJpeg(canvas, fileName);
+    } catch (err) {
+      console.error('Failed to download JPEG', err);
+    }
+  };
+
   const handleShare = async () => {
     try {
       const res = await generateCustomerMemoPdf();
@@ -702,9 +715,12 @@ const MemoScreen: React.FC<MemoScreenProps> = ({ onNavigate, lotNumber, onBack, 
             </button>
           </div>
 
-          <button className="btn-icon action-download" onClick={handleDownload} title={language === 'bn' ? 'মেমো PDF ডাউনলোড' : 'Download PDF'}>
-            <Download size={24} />
-          </button>
+          <DownloadMenu
+            onDownloadPdf={handleDownload}
+            onDownloadJpeg={handleDownloadJpeg}
+            language={language}
+            title={language === 'bn' ? 'মেমো ডাউনলোড (PDF / JPEG)' : 'Download Memo (PDF / JPEG)'}
+          />
         </div>
       </div>
 

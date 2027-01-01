@@ -1,10 +1,12 @@
 import { MathInput, DebouncedInput, parseMathOrNumber, focusNewTableRow } from './MathInput';
 import React, { useState, useEffect, useRef } from 'react';
 import { type Screen } from '../App';
-import { ChevronLeft, Plus, MinusCircle, Trash2, Download, CheckCircle2, Undo, Redo } from 'lucide-react';
+import { ChevronLeft, Plus, MinusCircle, Trash2, CheckCircle2, Undo, Redo } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { MemoSignatureBox } from './MemoSignatureBox';
+import { DownloadMenu } from './DownloadMenu';
+import { downloadCanvasAsJpeg } from '../utils/exportUtils';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useHistory } from '../hooks/useHistory';
 
@@ -291,6 +293,22 @@ const NoteMemoScreen: React.FC<NoteMemoScreenProps> = ({ onNavigate, memoId, onB
     }
   };
 
+  const handleDownloadJpeg = async () => {
+    if (!memoRef.current) return;
+    try {
+      const element = memoRef.current;
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#092115'
+      });
+      await downloadCanvasAsJpeg(canvas, `note_memo_${memo.noteNumber || memo.title || memoId}.jpg`);
+    } catch (error) {
+      console.error('Error generating JPEG:', error);
+      alert(language === 'bn' ? 'JPEG ডাউনলোডে সমস্যা হয়েছে।' : 'Failed to generate JPEG.');
+    }
+  };
+
   const typeColor = (type: string) => {
     if (type === 'invest') return '#72be44';
     if (type === 'profit') return '#64b5f6';
@@ -326,9 +344,12 @@ const NoteMemoScreen: React.FC<NoteMemoScreenProps> = ({ onNavigate, memoId, onB
           <button className="btn-icon action-redo" onClick={redo} disabled={!canRedo} title="Redo" style={{ opacity: canRedo ? 1 : 0.4 }}>
             <Redo size={24} />
           </button>
-          <button className="btn-icon action-download" onClick={handleDownload} title="PDF ডাউনলোড">
-            <Download size={24} />
-          </button>
+          <DownloadMenu
+            onDownloadPdf={handleDownload}
+            onDownloadJpeg={handleDownloadJpeg}
+            language={language}
+            title={language === 'bn' ? 'ডাউনলোড (PDF / JPEG)' : 'Download (PDF / JPEG)'}
+          />
         </div>
       </div>
 

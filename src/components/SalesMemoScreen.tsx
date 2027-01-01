@@ -2,12 +2,14 @@ import { MemoSignatureBox } from './MemoSignatureBox';
 import { MathInput, DebouncedInput, parseMathOrNumber, focusNewTableRow } from './MathInput';
 import React, { useEffect, useRef, useState } from 'react';
 import { type Screen } from '../App';
-import { ChevronLeft, Undo, Redo, MessageCircle, Mail, Share2, Download, Plus, Trash2, Phone, Palette, MinusCircle, Calculator, Zap, Scale, Package, CheckCircle2, AlertCircle, FileText, Calendar, RotateCcw } from 'lucide-react';
+import { ChevronLeft, Undo, Redo, MessageCircle, Mail, Share2, Plus, Trash2, Phone, Palette, MinusCircle, Calculator, Zap, Scale, Package, CheckCircle2, AlertCircle, FileText, Calendar, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useHistory } from '../hooks/useHistory';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import CallMenu from './CallMenu';
+import { DownloadMenu } from './DownloadMenu';
+import { downloadCanvasAsJpeg } from '../utils/exportUtils';
 import { getLotStock, getLotPurchaseItems, getActivePurchaseItems, findMatchingStockItem, matchesFish, type LotStockSummary, type LotPurchaseFishItem } from '../utils/stockUtils';
 import { parseMemoMonthYear, getMemoExactTimestamp, MONTHS, enToBnDigits, bnToEnDigits } from '../utils/dateUtils';
 import { isPurchaseMemoData, type MemoPayment } from '../utils/dueSyncUtils';
@@ -1208,6 +1210,18 @@ const SalesMemoScreen: React.FC<SalesMemoScreenProps> = ({ onNavigate, lotNumber
     }
   };
 
+  const handleDownloadJpeg = async () => {
+    try {
+      const canvas = await getCustomerMemoCanvas();
+      if (!canvas) return;
+      const customerName = memoState.customerName ? memoState.customerName.trim().replace(/\s+/g, '_') : 'Customer';
+      const fileName = `Sales_Memo_${customerName}_Lot_${lotNumber || 'Memo'}.jpg`;
+      await downloadCanvasAsJpeg(canvas, fileName);
+    } catch (err) {
+      console.error('Failed to download JPEG', err);
+    }
+  };
+
   const handleShare = async () => {
     try {
       const res = await generateCustomerMemoPdf();
@@ -1520,9 +1534,12 @@ const SalesMemoScreen: React.FC<SalesMemoScreenProps> = ({ onNavigate, lotNumber
             </button>
           </div>
 
-          <button className="btn-icon action-download" onClick={handleDownload} title={language === 'bn' ? 'কাস্টমার মেমো PDF ডাউনলোড' : 'Download Customer Memo PDF'}>
-            <Download size={24} />
-          </button>
+          <DownloadMenu
+            onDownloadPdf={handleDownload}
+            onDownloadJpeg={handleDownloadJpeg}
+            language={language}
+            title={language === 'bn' ? 'কাস্টমার মেমো ডাউনলোড (PDF / JPEG)' : 'Download Customer Memo (PDF / JPEG)'}
+          />
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type Screen } from '../App';
-import { ChevronLeft, Search, Package, CheckCircle2, AlertTriangle, XCircle, ArrowRight, Layers, LayoutGrid, Table, Calendar, ArrowUpDown, Download, Share2, MessageCircle, Trash2, FileText } from 'lucide-react';
+import { ChevronLeft, Search, Package, CheckCircle2, AlertTriangle, XCircle, ArrowRight, Layers, LayoutGrid, Table, Calendar, ArrowUpDown, Share2, MessageCircle, Trash2, FileText } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { getAllLotsStock, getFishSalesBreakdown, type LotStockSummary, type FishStockItem, type FishSalesSummary } from '../utils/stockUtils';
 import { moveToTrash } from '../utils/trashUtils';
@@ -9,6 +9,8 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { FishSalesModal } from './FishSalesModal';
 import { OversoldListModal, type OversoldItemDetail } from './OversoldListModal';
+import { DownloadMenu } from './DownloadMenu';
+import { downloadCanvasAsJpeg } from '../utils/exportUtils';
 
 interface StockScreenProps {
   onNavigate: (screen: Screen) => void;
@@ -410,6 +412,19 @@ const StockScreen: React.FC<StockScreenProps> = ({ onNavigate, onSelectPurchaseL
     }
   };
 
+  const handleDownloadStockJpeg = async () => {
+    try {
+      if (!stockReportRef.current) return;
+      const canvas = await html2canvas(stockReportRef.current, { scale: 2, backgroundColor: '#092115' });
+      const dateStr = new Date().toISOString().split('T')[0];
+      const lotLabel = selectedLot === 'all' ? 'All_Lots' : `Lot_${selectedLot}`;
+      const fileName = `Stock_Report_${lotLabel}_${dateStr}.jpg`;
+      await downloadCanvasAsJpeg(canvas, fileName);
+    } catch (err) {
+      console.error('Failed to download stock JPEG', err);
+    }
+  };
+
   const handleShareStockPdf = async () => {
     try {
       const res = await generateStockPdf();
@@ -611,14 +626,15 @@ const StockScreen: React.FC<StockScreenProps> = ({ onNavigate, onSelectPurchaseL
             >
               <MessageCircle size={18} />
             </button>
-            <button 
-              className="btn-icon" 
-              onClick={handleDownloadStockPdf}
-              title={language === 'bn' ? 'স্টক রিপোর্ট PDF ডাউনলোড' : 'Download Stock PDF'}
-              style={{ background: 'rgba(114, 190, 68, 0.2)', border: '1px solid rgba(114, 190, 68, 0.4)', borderRadius: '8px', padding: '6px', color: '#72be44' }}
-            >
-              <Download size={18} />
-            </button>
+            <DownloadMenu
+              onDownloadPdf={handleDownloadStockPdf}
+              onDownloadJpeg={handleDownloadStockJpeg}
+              language={language}
+              className="btn-icon"
+              iconSize={18}
+              title={language === 'bn' ? 'স্টক রিপোর্ট ডাউনলোড (PDF / JPEG)' : 'Download Stock Report (PDF / JPEG)'}
+              buttonStyle={{ background: 'rgba(114, 190, 68, 0.2)', border: '1px solid rgba(114, 190, 68, 0.4)', borderRadius: '8px', padding: '6px', color: '#72be44' }}
+            />
           </div>
         </div>
       </div>

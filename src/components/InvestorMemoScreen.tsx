@@ -1,11 +1,13 @@
 import { MathInput, DebouncedInput, parseMathOrNumber, focusNewTableRow } from './MathInput';
 import React, { useState, useEffect, useRef } from 'react';
 import { type Screen } from '../App';
-import { ChevronLeft, Plus, MinusCircle, Trash2, Download, CheckCircle2, Phone, Undo, Redo } from 'lucide-react';
+import { ChevronLeft, Plus, MinusCircle, Trash2, CheckCircle2, Phone, Undo, Redo } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { MemoSignatureBox } from './MemoSignatureBox';
 import CallMenu from './CallMenu';
+import { DownloadMenu } from './DownloadMenu';
+import { downloadCanvasAsJpeg } from '../utils/exportUtils';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useHistory } from '../hooks/useHistory';
 
@@ -294,6 +296,13 @@ const InvestorMemoScreen: React.FC<InvestorMemoScreenProps> = ({ onNavigate, inv
     }
   };
 
+  const handleDownloadJpeg = async () => {
+    if (memoRef.current) {
+      const canvas = await html2canvas(memoRef.current, { scale: 2, backgroundColor: '#092115' });
+      await downloadCanvasAsJpeg(canvas, `Investor_${profile.name || 'Memo'}_${memo.date}.jpg`);
+    }
+  };
+
   const typeColor = (type: string) => {
     if (type === 'invest') return '#72be44';
     if (type === 'profit') return '#64b5f6';
@@ -331,9 +340,12 @@ const InvestorMemoScreen: React.FC<InvestorMemoScreenProps> = ({ onNavigate, inv
           <button className="btn-icon action-redo" onClick={redo} disabled={!canRedo} title="Redo" style={{ opacity: canRedo ? 1 : 0.4 }}>
             <Redo size={24} />
           </button>
-          <button className="btn-icon action-download" onClick={handleDownload} title="PDF ডাউনলোড">
-            <Download size={24} />
-          </button>
+          <DownloadMenu
+            onDownloadPdf={handleDownload}
+            onDownloadJpeg={handleDownloadJpeg}
+            language={language}
+            title={language === 'bn' ? 'ডাউনলোড (PDF / JPEG)' : 'Download (PDF / JPEG)'}
+          />
         </div>
       </div>
 

@@ -2,12 +2,14 @@ import { MemoSignatureBox } from './MemoSignatureBox';
 import { MathInput, DebouncedInput, parseMathOrNumber, focusNewTableRow } from './MathInput';
 import React, { useEffect, useRef, useState } from 'react';
 import { type Screen } from '../App';
-import { ChevronLeft, Phone, Plus, Trash2, Share2, MessageCircle, Mail, Download, Undo, Redo } from 'lucide-react';
+import { ChevronLeft, Phone, Plus, Trash2, Share2, MessageCircle, Mail, Undo, Redo } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useHistory } from '../hooks/useHistory';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import CallMenu from './CallMenu';
+import { DownloadMenu } from './DownloadMenu';
+import { downloadCanvasAsJpeg } from '../utils/exportUtils';
 
 
 import MemoScreen from './MemoScreen';
@@ -491,6 +493,18 @@ const DueMemoScreen: React.FC<DueMemoScreenProps> = ({ onNavigate, onBack, dueTy
     }
   };
 
+  const handleDownloadJpeg = async () => {
+    try {
+      if (!memoRef.current) return;
+      const canvas = await html2canvas(memoRef.current, { scale: 2, backgroundColor: '#092115' });
+      const clientName = (memoState.name || 'Due').trim().replace(/\s+/g, '_');
+      const fileName = `Due_Memo_${clientName}_${dueType}_${dueId}.jpg`;
+      await downloadCanvasAsJpeg(canvas, fileName);
+    } catch (err) {
+      console.error('Failed to download JPEG', err);
+    }
+  };
+
   const handleShare = async () => {
     try {
       const res = await generateDueMemoPdf();
@@ -627,9 +641,12 @@ const DueMemoScreen: React.FC<DueMemoScreenProps> = ({ onNavigate, onBack, dueTy
             </button>
           </div>
 
-          <button className="btn-icon action-download" onClick={handleDownload} title="Download PDF">
-            <Download size={24} />
-          </button>
+          <DownloadMenu
+            onDownloadPdf={handleDownload}
+            onDownloadJpeg={handleDownloadJpeg}
+            language={language}
+            title={language === 'bn' ? 'ডাউনলোড (PDF / JPEG)' : 'Download (PDF / JPEG)'}
+          />
         </div>
       </div>
 
